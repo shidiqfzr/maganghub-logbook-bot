@@ -1,0 +1,30 @@
+{
+  "name": "maganghub-logbook-bot",
+  "version": "1.0.0",
+  "description": "Automated Monev MagangHub logbook & presence reminder with Telegram bot, Playwright, and Gemini AI",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "inspect:portal": "tsx scripts/inspect-portal.ts",
+    "get:chat-id": "tsx scripts/get-chat-id.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "grammy": "^1.35.0",
+    "node-cron": "^3.0.3",
+    "playwright": "^1.51.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@types/node-cron": "^3.0.11",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  }
+}
