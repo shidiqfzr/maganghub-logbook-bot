@@ -60,18 +60,22 @@ export async function openBrowserSession(
 export async function findFirstVisible(
   page: Page,
   selectors: string[],
-  timeoutMs = 2500,
+  timeoutMs = 1500,
 ): Promise<Locator | null> {
-  for (const selector of selectors) {
-    const locator = page.locator(selector).first();
-    try {
-      await locator.waitFor({ state: 'visible', timeout: timeoutMs });
-      return locator;
-    } catch {
-      // Try next selector
-    }
+  if (selectors.length === 0) return null;
+
+  // Combine all selectors into a single Playwright .or() locator so they evaluate in parallel
+  let combined = page.locator(selectors[0]).first();
+  for (let i = 1; i < selectors.length; i++) {
+    combined = combined.or(page.locator(selectors[i]).first());
   }
-  return null;
+
+  try {
+    await combined.first().waitFor({ state: 'visible', timeout: timeoutMs });
+    return combined.first();
+  } catch {
+    return null;
+  }
 }
 
 export async function findByLabelOrSelectors(
@@ -79,18 +83,23 @@ export async function findByLabelOrSelectors(
   labelPatterns: RegExp[],
   selectors: string[],
 ): Promise<Locator | null> {
-  for (const pattern of labelPatterns) {
-    const byLabel = page.getByLabel(pattern).first();
-    try {
-      if (await byLabel.isVisible({ timeout: 1200 })) {
-        return byLabel;
-      }
-    } catch {
-      // Try next label pattern
-    }
+  const candidates: Locator[] = [
+    ...labelPatterns.map((p) => page.getByLabel(p).first()),
+    ...selectors.map((s) => page.locator(s).first()),
+  ];
+  if (candidates.length === 0) return null;
+
+  let combined = candidates[0];
+  for (let i = 1; i < candidates.length; i++) {
+    combined = combined.or(candidates[i]);
   }
 
-  return findFirstVisible(page, selectors, 1500);
+  try {
+    await combined.first().waitFor({ state: 'visible', timeout: 2000 });
+    return combined.first();
+  } catch {
+    return null;
+  }
 }
 
 export async function captureScreenshot(
@@ -112,15 +121,20 @@ export async function ensureAuthenticated(
   target: UserBrowserTarget,
   selectors: PortalSelectors,
 ): Promise<void> {
-  await page.goto(config.MAGANGHUB_URL, { waitUntil: 'domcontentloaded', timeout: 30_000 });
-  await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+  await page.goto(config.MAGANGHUB_URL, { waitUntil: 'domcontentloaded', timeout: 25_000 });
+  // Wait briefly for SPA hydration (either dashboard content or login form) without blocking 10s on live clocks
+  await page
+    .locator('input[type="password"], text=/Hari Ini/i, text=/Halo,/i, text=/Logbook/i')
+    .first()
+    .waitFor({ state: 'visible', timeout: 6000 })
+    .catch(() => {});
 
-  const passwordInput = await findFirstVisible(page, selectors.login.passwordInput, 2500);
+  const passwordInput = await findFirstVisible(page, selectors.login.passwordInput, 1000);
   if (!passwordInput) {
     return;
   }
 
-  const emailInput = await findFirstVisible(page, selectors.login.emailInput, 4000);
+  const emailInput = await findFirstVisible(page, selectors.login.emailInput, 3000);
   if (!emailInput) {
     throw new Error(
       'Halaman login terdeteksi tetapi kolom email/username tidak ditemukan. Host perlu menjalankan `npm.cmd run inspect:portal` untuk memverifikasi selector.',
@@ -130,19 +144,21 @@ export async function ensureAuthenticated(
   await emailInput.fill(target.email);
   await passwordInput.fill(target.password);
 
-  const loginButton = await findFirstVisible(page, selectors.login.submitButton, 4000);
+  const loginButton = await findFirstVisible(page, selectors.login.submitButton, 3000);
   if (!loginButton) {
     throw new Error('Tombol Login tidak ditemukan di halaman login Monev MagangHub.');
   }
 
-  await Promise.all([
-    page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {}),
-    loginButton.click(),
-  ]);
+  await loginButton.click();
 
-  await page.waitForTimeout(1500);
+  // Wait for redirect away from login page (or error alert)
+  await page
+    .locator('text=/Hari Ini/i, text=/Halo,/i, text=/tidak benar/i, text=/salah/i')
+    .first()
+    .waitFor({ state: 'visible', timeout: 10_000 })
+    .catch(() => {});
 
-  const stillOnLogin = await findFirstVisible(page, selectors.login.passwordInput, 2000);
+  const stillOnLogin = await findFirstVisible(page, selectors.login.passwordInput, 800);
   if (stillOnLogin) {
     throw new Error(
       'Login ke Monev MagangHub gagal (masih di halaman login). Periksa ulang email & password kamu dengan /setup.',
@@ -156,18 +172,21 @@ export async function navigateToLogbookSection(
   page: Page,
   selectors: PortalSelectors,
 ): Promise<void> {
-  const alreadyHasForm = await findFirstVisible(page, selectors.form.uraianAktivitas, 1200);
-  if (alreadyHasForm) return;
+  // Fast check: if already on Beranda/dashboard with status or form visible, don't navigate away
+  const alreadyReady = await findFirstVisible(
+    page,
+    [
+      ...selectors.status.alreadySubmittedIndicators,
+      ...selectors.form.uraianAktivitas,
+      ...selectors.navigation.openFormButton,
+    ],
+    800,
+  );
+  if (alreadyReady) return;
 
-  const openBtn = await findFirstVisible(page, selectors.navigation.openFormButton, 1200);
-  if (openBtn) return;
-
-  const menuLink = await findFirstVisible(page, selectors.navigation.logbookMenuLink, 3000);
+  const menuLink = await findFirstVisible(page, selectors.navigation.logbookMenuLink, 1500);
   if (menuLink) {
-    await Promise.all([
-      page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {}),
-      menuLink.click(),
-    ]);
-    await page.waitForTimeout(1000);
+    await menuLink.click();
+    await page.waitForTimeout(800);
   }
 }

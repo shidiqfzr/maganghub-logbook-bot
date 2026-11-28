@@ -65,7 +65,10 @@ export interface TelegramAppDeps {
   config: AppConfig;
   store: UserStore;
   generator: LogbookGenerator;
-  checkPortal: (target: UserBrowserTarget, now?: Date) => Promise<CheckStatusResult>;
+  checkPortal: (
+    target: UserBrowserTarget,
+    options?: { now?: Date; includeScreenshot?: boolean },
+  ) => Promise<CheckStatusResult>;
   submitToPortal: (target: UserBrowserTarget, entry: LogbookEntry) => Promise<SubmitLogbookResult>;
 }
 
@@ -788,17 +791,25 @@ export class MagangHubTelegramBot {
     const parts = getZonedParts(now, this.deps.config.TIMEZONE);
 
     try {
-      const result = await this.deps.checkPortal(target, now);
+      const result = await this.deps.checkPortal(target, { now, includeScreenshot: true });
       this.deps.store.recordCheck(chatId, parts.dateKey, now);
 
       if (result.filled) {
         this.deps.store.markDone(chatId, parts.dateKey, false, now);
+        const headline = result.isHoliday
+          ? '🏖️ <b>Hari ini adalah hari libur!</b>'
+          : '✅ <b>Logbook hari ini sudah terisi!</b>';
         await ctx.api.editMessageText(
           chatId,
           statusMsg.message_id,
-          `✅ <b>Logbook hari ini sudah terisi!</b>\n${escapeHtml(result.reason)}`,
+          `${headline}\n${escapeHtml(result.reason)}`,
           { parse_mode: 'HTML' },
         );
+        if (result.screenshotPath && fs.existsSync(result.screenshotPath)) {
+          await ctx.replyWithPhoto(new InputFile(result.screenshotPath), {
+            caption: 'Screenshot halaman Monev MagangHub saat ini.',
+          });
+        }
         return;
       }
 

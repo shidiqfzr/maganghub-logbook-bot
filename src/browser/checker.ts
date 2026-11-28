@@ -12,10 +12,16 @@ import { loadSelectors } from './selectors.js';
 
 export interface CheckStatusResult {
   filled: boolean;
+  isHoliday?: boolean;
   reason: string;
   screenshotPath?: string;
   checkedAt: string;
   pageUrl: string;
+}
+
+export interface CheckStatusOptions {
+  now?: Date;
+  includeScreenshot?: boolean;
 }
 
 const INDONESIAN_MONTHS_SHORT = [
@@ -69,8 +75,10 @@ export function buildTodayDatePatterns(now: Date, timeZone: string): string[] {
 export async function checkLogbookStatus(
   config: AppConfig,
   target: UserBrowserTarget,
-  now = new Date(),
+  options: Date | CheckStatusOptions = {},
 ): Promise<CheckStatusResult> {
+  const now = options instanceof Date ? options : (options.now ?? new Date());
+  const includeScreenshot = options instanceof Date ? false : Boolean(options.includeScreenshot);
   const selectors = loadSelectors(config.dataDir);
   const { browser, context, page } = await openBrowserSession(config, target);
 
@@ -81,16 +89,21 @@ export async function checkLogbookStatus(
     const alreadyIndicator = await findFirstVisible(
       page,
       selectors.status.alreadySubmittedIndicators,
-      2000,
+      1000,
     );
     if (alreadyIndicator) {
       const matchedText = (await alreadyIndicator.innerText().catch(() => '')).trim();
       const isHoliday = /hari libur|tidak perlu diisi/i.test(matchedText);
+      const screenshotPath = includeScreenshot
+        ? await captureScreenshot(page, target.screenshotsDir, 'status-check')
+        : undefined;
       return {
         filled: true,
+        isHoliday,
         reason: isHoliday
           ? 'Portal menampilkan hari ini adalah hari libur — laporan harian dan kehadiran tidak perlu diisi.'
           : 'Portal menampilkan status logbook hari ini sudah diisi.',
+        screenshotPath,
         checkedAt: now.toISOString(),
         pageUrl: page.url(),
       };
@@ -114,9 +127,13 @@ export async function checkLogbookStatus(
             rowText,
           )
         ) {
+          const screenshotPath = includeScreenshot
+            ? await captureScreenshot(page, target.screenshotsDir, 'status-check')
+            : undefined;
           return {
             filled: true,
             reason: `Ditemukan entri logbook tanggal ${matchedDate} pada riwayat Monev.`,
+            screenshotPath,
             checkedAt: now.toISOString(),
             pageUrl: page.url(),
           };
@@ -124,13 +141,17 @@ export async function checkLogbookStatus(
       }
     }
 
-    const openFormButton = await findFirstVisible(page, selectors.navigation.openFormButton, 1500);
-    const activityField = await findFirstVisible(page, selectors.form.uraianAktivitas, 1500);
+    const openFormButton = await findFirstVisible(page, selectors.navigation.openFormButton, 800);
+    const activityField = await findFirstVisible(page, selectors.form.uraianAktivitas, 800);
 
     if (openFormButton || activityField) {
+      const screenshotPath = includeScreenshot
+        ? await captureScreenshot(page, target.screenshotsDir, 'status-check')
+        : undefined;
       return {
         filled: false,
         reason: 'Form pengisian logbook hari ini masih terbuka dan belum ditemukan entri terkirim.',
+        screenshotPath,
         checkedAt: now.toISOString(),
         pageUrl: page.url(),
       };

@@ -52,7 +52,7 @@ async function main(): Promise<void> {
     config,
     store,
     generator,
-    checkPortal: (target, now) => checkLogbookStatus(config, target, now),
+    checkPortal: (target, options) => checkLogbookStatus(config, target, options),
     submitToPortal: (target, entry) => submitLogbook(config, target, entry),
   });
 
