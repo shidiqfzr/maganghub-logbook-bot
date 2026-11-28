@@ -123,11 +123,11 @@ export async function ensureAuthenticated(
 ): Promise<void> {
   await page.goto(config.MAGANGHUB_URL, { waitUntil: 'domcontentloaded', timeout: 25_000 });
   // Wait briefly for SPA hydration (either dashboard content or login form) without blocking 10s on live clocks
-  await page
-    .locator('input[type="password"], text=/Hari Ini/i, text=/Halo,/i, text=/Logbook/i')
-    .first()
-    .waitFor({ state: 'visible', timeout: 6000 })
-    .catch(() => {});
+  await findFirstVisible(
+    page,
+    ['input[type="password"]', 'text=/Hari Ini/i', 'text=/Halo,/i', 'text=/Logbook/i'],
+    6000,
+  );
 
   const passwordInput = await findFirstVisible(page, selectors.login.passwordInput, 1000);
   if (!passwordInput) {
@@ -152,11 +152,11 @@ export async function ensureAuthenticated(
   await loginButton.click();
 
   // Wait for redirect away from login page (or error alert)
-  await page
-    .locator('text=/Hari Ini/i, text=/Halo,/i, text=/tidak benar/i, text=/salah/i')
-    .first()
-    .waitFor({ state: 'visible', timeout: 10_000 })
-    .catch(() => {});
+  await findFirstVisible(
+    page,
+    ['text=/Hari Ini/i', 'text=/Halo,/i', 'text=/tidak benar/i', 'text=/salah/i'],
+    10_000,
+  );
 
   const stillOnLogin = await findFirstVisible(page, selectors.login.passwordInput, 800);
   if (stillOnLogin) {

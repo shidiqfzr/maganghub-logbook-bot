@@ -17,13 +17,16 @@ function Stop-RunningBot {
     if (Test-Path $PidFile) {
         $SavedPid = (Get-Content $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
         if ($SavedPid -and ($SavedPid -match '^\d+$')) {
-            # Kill wrapper PowerShell and child node process cleanly
             Get-CimInstance Win32_Process -Filter "ParentProcessId = $SavedPid" -ErrorAction SilentlyContinue |
                 ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
             Stop-Process -Id ([int]$SavedPid) -Force -ErrorAction SilentlyContinue
         }
         Remove-Item -Force -ErrorAction SilentlyContinue $PidFile
     }
+    # Also terminate any orphaned node.exe running this project's dist/index.js
+    Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue |
+        Where-Object { $_.CommandLine -like "*maganghub-logbook-bot*dist*index.js*" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 
 if ($Uninstall) {
