@@ -84,9 +84,13 @@ export async function checkLogbookStatus(
       2000,
     );
     if (alreadyIndicator) {
+      const matchedText = (await alreadyIndicator.innerText().catch(() => '')).trim();
+      const isHoliday = /hari libur|tidak perlu diisi/i.test(matchedText);
       return {
         filled: true,
-        reason: 'Portal menampilkan status logbook hari ini sudah diisi.',
+        reason: isHoliday
+          ? 'Portal menampilkan hari ini adalah hari libur — laporan harian dan kehadiran tidak perlu diisi.'
+          : 'Portal menampilkan status logbook hari ini sudah diisi.',
         checkedAt: now.toISOString(),
         pageUrl: page.url(),
       };

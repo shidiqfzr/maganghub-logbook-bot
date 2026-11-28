@@ -72,6 +72,8 @@ export const DEFAULT_SELECTORS: PortalSelectors = {
   },
   status: {
     alreadySubmittedIndicators: [
+      'text=/hari ini adalah hari libur/i',
+      'text=/laporan harian dan kehadiran tidak perlu diisi/i',
       'text=/sudah mengisi logbook/i',
       'text=/logbook hari ini sudah/i',
       'text=/laporan hari ini sudah/i',

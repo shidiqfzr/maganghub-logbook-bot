@@ -215,10 +215,13 @@ export class MagangHubTelegramBot {
       [
         '⚙️ <b>Setup Akun Monev MagangHub (Langkah 1/3)</b>',
         '',
-        'Kirim <b>Email / Username</b> akun Monev MagangHub kamu.',
+        'Kirim <b>Email / Nomor HP / NIK</b> akun SIAPkerja / Monev MagangHub kamu.',
         '<i>(Data login disimpan terenkripsi AES-256-GCM dan bisa kamu hapus kapan saja dengan /deleteaccount.)</i>',
       ].join('\n'),
-      { parse_mode: 'HTML' },
+      {
+        parse_mode: 'HTML',
+        reply_markup: new InlineKeyboard().text('❌ Batal Setup', 'cb:cancel_setup'),
+      },
     );
   }
 
@@ -393,6 +396,14 @@ export class MagangHubTelegramBot {
     });
 
     // --- Callback Queries ---
+
+    this.bot.callbackQuery('cb:cancel_setup', async (ctx) => {
+      await ctx.answerCallbackQuery({ text: 'Setup dibatalkan' });
+      const chatId = this.getChatId(ctx);
+      if (chatId === null) return;
+      this.deps.store.clearActiveSession(chatId);
+      await ctx.reply('❌ Setup dibatalkan. Data login sebelumnya tetap aman.');
+    });
 
     this.bot.callbackQuery('cb:start_setup', async (ctx) => {
       await ctx.answerCallbackQuery();
@@ -654,8 +665,21 @@ export class MagangHubTelegramBot {
 
       const session = this.deps.store.getActiveSession(user.chatId);
 
-      // Step 1 of /setup: receiving email
+      // Step 1 of /setup: receiving email / phone / NIK (validate so bullet points never overwrite login!)
       if (session?.stage === 'SETUP_EMAIL') {
+        const looksValidLoginId =
+          /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) || /^[0-9+]{8,20}$/.test(text);
+        if (!looksValidLoginId) {
+          await ctx.reply(
+            '⚠️ Format tidak terlihat seperti Email, Nomor HP, atau NIK yang valid.\nKirim email/nomor HP akun SIAPkerja kamu, atau klik <b>Batal Setup</b> jika tadi kamu hanya ingin mengirim poin logbook.',
+            {
+              parse_mode: 'HTML',
+              reply_markup: new InlineKeyboard().text('❌ Batal Setup', 'cb:cancel_setup'),
+            },
+          );
+          return;
+        }
+
         const parts = getZonedParts(new Date(), this.deps.config.TIMEZONE);
         this.deps.store.setActiveSession(user.chatId, {
           dateKey: parts.dateKey,
@@ -665,12 +689,15 @@ export class MagangHubTelegramBot {
         });
         await ctx.reply(
           [
-            `📧 Email disimpan sementara: <code>${escapeHtml(text)}</code>`,
+            `📧 Akun disimpan sementara: <code>${escapeHtml(text)}</code>`,
             '',
             '🔐 <b>Langkah 2/3:</b> Sekarang kirim <b>Password</b> akun Monev MagangHub kamu.',
             '<i>(Pesan password kamu akan langsung dihapus dari riwayat chat dan dienkripsi AES-256-GCM.)</i>',
           ].join('\n'),
-          { parse_mode: 'HTML' },
+          {
+            parse_mode: 'HTML',
+            reply_markup: new InlineKeyboard().text('❌ Batal Setup', 'cb:cancel_setup'),
+          },
         );
         return;
       }

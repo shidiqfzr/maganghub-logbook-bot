@@ -100,8 +100,8 @@ export async function captureScreenshot(
 ): Promise<string> {
   fs.mkdirSync(screenshotsDir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const filePath = path.join(screenshotsDir, `${prefix}-${stamp}.png`);
-  await page.screenshot({ path: filePath, fullPage: true });
+  const filePath = path.join(screenshotsDir, `${prefix}-${stamp}.jpg`);
+  await page.screenshot({ path: filePath, fullPage: true, type: 'jpeg', quality: 85 });
   return filePath;
 }
 
