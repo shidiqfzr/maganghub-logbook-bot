@@ -23,6 +23,10 @@ export function formatModeLabel(mode: SubmissionMode): string {
   return mode === 'auto' ? 'Auto-Submit (Playwright)' : 'Reminder + AI Draft (Tap-to-Copy)';
 }
 
+export function formatStopTime(stopHour: number): string {
+  return stopHour >= 24 ? '23:59' : `${String(stopHour).padStart(2, '0')}:00`;
+}
+
 export function formatTimeHHMM(hour: number, minute: number): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
@@ -239,7 +243,7 @@ export class MagangHubTelegramBot {
             '',
             'Bot ini membantu kamu:',
             '• Mengecek akun Monev otomatis setiap Senin–Jumat sore',
-            '• Mengingatkan jika logbook belum diisi (tiap 30 menit hingga 21:00 WIB)',
+            '• Mengingatkan jika logbook belum diisi (tiap 30 menit hingga 23:59 WIB)',
             '• Mengubah poin singkat jadi 3 kolom logbook lengkap (≥ 100 karakter) dengan AI',
             '',
             'Yuk mulai dengan menghubungkan akun Monev kamu dulu:',
@@ -839,7 +843,7 @@ export class MagangHubTelegramBot {
         '',
         `• Akun Monev: <code>${escapeHtml(maskedEmail)}</code>`,
         `• Mode: <b>${escapeHtml(formatModeLabel(user.mode))}</b>`,
-        `• Jam Pengingat: <b>${timeStr} WIB</b> (Senin–Jumat, nudge tiap ${this.deps.config.NUDGE_INTERVAL_MINUTES}m s/d ${this.deps.config.NUDGE_STOP_HOUR}:00)`,
+        `• Jam Pengingat: <b>${timeStr} WIB</b> (Senin–Jumat, nudge tiap ${this.deps.config.NUDGE_INTERVAL_MINUTES}m s/d ${formatStopTime(this.deps.config.NUDGE_STOP_HOUR)})`,
         `• Notifikasi: <b>${user.notificationsEnabled ? 'Aktif' : 'Nonaktif'}</b>`,
       ].join('\n'),
       { parse_mode: 'HTML', reply_markup: this.buildSettingsKeyboard(user) },

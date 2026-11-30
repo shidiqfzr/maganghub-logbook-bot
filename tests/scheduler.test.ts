@@ -31,6 +31,14 @@ describe('evaluateScheduleAction', () => {
     );
   });
 
+  it('continues nudging until 23:59 WIB when NUDGE_STOP_HOUR is 24', () => {
+    const untilMidnightConfig: ScheduleConfig = { ...baseConfig, NUDGE_STOP_HOUR: 24 };
+    const at2359 = new Date('2026-11-27T23:59:00+07:00');
+    expect(evaluateScheduleAction(at2359, untilMidnightConfig, { status: 'PENDING' })).toBe(
+      'CHECK_AND_REMIND',
+    );
+  });
+
   it('triggers initial reminder at 17:00 WIB and supports catch-up if PC turned on at 18:15 WIB', () => {
     const fivePm = new Date('2026-11-27T17:00:00+07:00');
     const sixFifteenPm = new Date('2026-11-27T18:15:00+07:00');
