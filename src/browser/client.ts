@@ -4,12 +4,20 @@ import { chromium, type Browser, type BrowserContext, type Locator, type Page } 
 import type { AppConfig } from '../config.js';
 import type { PortalSelectors } from './selectors.js';
 
+export interface GeolocationCoords {
+  latitude: number;
+  longitude: number;
+  accuracy?: number;
+}
+
 export interface UserBrowserTarget {
   chatId: number;
   email: string;
   password: string;
   storageStatePath: string;
   screenshotsDir: string;
+  /** Optional live GPS coordinates provided by the user via Telegram on cloud/Linux hosts */
+  geolocation?: GeolocationCoords;
 }
 
 export interface BrowserSession {
@@ -27,6 +35,7 @@ export async function openBrowserSession(
 
   const launchOptions: Parameters<typeof chromium.launch>[0] = {
     headless: config.HEADLESS,
+    args: ['--disable-dev-shm-usage'],
   };
 
   if (config.BROWSER_CHANNEL !== 'chromium') {
@@ -40,6 +49,14 @@ export async function openBrowserSession(
     timezoneId: config.TIMEZONE,
     viewport: { width: 1280, height: 900 },
   };
+
+  if (target.geolocation) {
+    contextOptions.geolocation = {
+      latitude: target.geolocation.latitude,
+      longitude: target.geolocation.longitude,
+      accuracy: target.geolocation.accuracy ?? 25,
+    };
+  }
 
   if (fs.existsSync(target.storageStatePath)) {
     contextOptions.storageState = target.storageStatePath;

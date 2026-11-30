@@ -1,12 +1,12 @@
 import fs from 'node:fs';
-import { Bot, InlineKeyboard, InputFile, type Context } from 'grammy';
+import { Bot, InlineKeyboard, InputFile, Keyboard, type Context } from 'grammy';
 import {
   getFieldLengths,
   type LogbookEntry,
   type LogbookGenerator,
 } from '../ai/logbookGenerator.js';
 import type { CheckStatusResult } from '../browser/checker.js';
-import type { UserBrowserTarget } from '../browser/client.js';
+import type { GeolocationCoords, UserBrowserTarget } from '../browser/client.js';
 import type { SubmitLogbookResult } from '../browser/submitter.js';
 import type { AppConfig } from '../config.js';
 import type { SubmissionMode, UserProfile, UserStore } from '../state/userStore.js';
@@ -647,10 +647,67 @@ export class MagangHubTelegramBot {
     });
 
     this.bot.callbackQuery('cb:approve', async (ctx) => {
+      const user = await this.requireConfigured(ctx);
+      if (!user) {
+        await ctx.answerCallbackQuery();
+        return;
+      }
+
+      const session = this.deps.store.getActiveSession(user.chatId);
+      if (!session?.draft) {
+        await ctx.answerCallbackQuery({ text: 'Tidak ada draf aktif' });
+        await ctx.reply('Tidak ada draf aktif untuk disubmit. Kirim poin aktivitasmu terlebih dahulu.');
+        return;
+      }
+
+      if (this.deps.config.REQUIRE_TELEGRAM_LOCATION) {
+        await ctx.answerCallbackQuery({ text: 'Kirim lokasi GPS dari HP kamu' });
+        this.deps.store.setActiveSession(user.chatId, {
+          ...session,
+          stage: 'AWAITING_LOCATION',
+        });
+        const locationKeyboard = new Keyboard()
+          .requestLocation('📍 Kirim Lokasi Saya Saat Ini')
+          .row()
+          .text('❌ Batal')
+          .oneTime()
+          .resized();
+
+        await ctx.reply(
+          '📍 <b>Verifikasi Lokasi (Server Cloud)</b>\n\nTekan tombol <b>📍 Kirim Lokasi Saya Saat Ini</b> di bawah (dari HP Telegram kamu) agar bot memakai lokasi GPS aktual kamu saat mengisi <i>check location</i> di Monev MagangHub.',
+          { parse_mode: 'HTML', reply_markup: locationKeyboard },
+        );
+        return;
+      }
+
       await ctx.answerCallbackQuery({ text: 'Memproses ke Monev MagangHub...' });
+      await this.handleApproveSubmit(ctx, user.chatId);
+    });
+
+    // --- Live GPS location handler (used on Linux/cloud VPS before auto-submit) ---
+    this.bot.on('message:location', async (ctx) => {
       const user = await this.requireConfigured(ctx);
       if (!user) return;
-      await this.handleApproveSubmit(ctx, user.chatId);
+
+      const session = this.deps.store.getActiveSession(user.chatId);
+      if (session?.stage !== 'AWAITING_LOCATION' || !session.draft) {
+        await ctx.reply(
+          '📍 Lokasi diterima, tetapi tidak ada draf yang menunggu submit. Kirim poin aktivitasmu dulu lalu klik Approve.',
+          { reply_markup: { remove_keyboard: true } },
+        );
+        return;
+      }
+
+      const loc = ctx.message.location;
+      await ctx.reply('📍 Lokasi GPS aktual diterima! Melanjutkan proses ke Monev MagangHub...', {
+        reply_markup: { remove_keyboard: true },
+      });
+
+      await this.handleApproveSubmit(ctx, user.chatId, {
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        accuracy: loc.horizontal_accuracy ?? 25,
+      });
     });
 
     // --- Plain text intake (invite code, setup wizard, edit instructions, or bullet points) ---
@@ -667,6 +724,17 @@ export class MagangHubTelegramBot {
       }
 
       const session = this.deps.store.getActiveSession(user.chatId);
+
+      if (session?.stage === 'AWAITING_LOCATION' && text === '❌ Batal') {
+        this.deps.store.setActiveSession(user.chatId, {
+          ...session,
+          stage: 'AWAITING_APPROVAL',
+        });
+        await ctx.reply('❌ Pengiriman lokasi dibatalkan. Draf kamu masih tersimpan — klik tombol di atas jika ingin mencoba lagi.', {
+          reply_markup: { remove_keyboard: true },
+        });
+        return;
+      }
 
       // Step 1 of /setup: receiving email / phone / NIK (validate so bullet points never overwrite login!)
       if (session?.stage === 'SETUP_EMAIL') {
@@ -936,17 +1004,25 @@ export class MagangHubTelegramBot {
     }
   }
 
-  private async handleApproveSubmit(ctx: Context, chatId: number): Promise<void> {
+  private async handleApproveSubmit(
+    ctx: Context,
+    chatId: number,
+    geolocation?: GeolocationCoords,
+  ): Promise<void> {
     if (this.submittingChats.has(chatId)) {
       await ctx.reply('⏳ Proses submit sedang berjalan, mohon tunggu sebentar...');
       return;
     }
 
-    const target = this.buildTarget(chatId);
-    if (!target) {
+    const baseTarget = this.buildTarget(chatId);
+    if (!baseTarget) {
       await ctx.reply('⚙️ Akun Monev belum disetup. Jalankan /setup terlebih dahulu.');
       return;
     }
+
+    const target: UserBrowserTarget = geolocation
+      ? { ...baseTarget, geolocation }
+      : baseTarget;
 
     const session = this.deps.store.getActiveSession(chatId);
     if (!session?.draft) {

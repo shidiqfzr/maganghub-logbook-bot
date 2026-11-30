@@ -22,7 +22,8 @@ export type SessionStage =
   | 'SETUP_MODE'
   | 'AWAITING_NOTES'
   | 'AWAITING_APPROVAL'
-  | 'AWAITING_EDIT';
+  | 'AWAITING_EDIT'
+  | 'AWAITING_LOCATION';
 
 export interface ActiveSession {
   dateKey: string;

@@ -1,0 +1,12 @@
+# Never copy secrets, runtime state, or dev artifacts into Docker image
+.git/
+.github/
+.env
+.env.*
+data/
+node_modules/
+dist/
+tests/
+scripts/
+*.log
+*.md

@@ -1,0 +1,36 @@
+services:
+  maganghub-bot:
+    build: .
+    container_name: maganghub-logbook-bot
+    restart: unless-stopped
+    init: true
+
+    # No inbound ports exposed (Telegram uses outbound long-polling only)
+    env_file:
+      - .env
+    environment:
+      - BROWSER_CHANNEL=chromium
+      - HEADLESS=true
+      - REQUIRE_TELEGRAM_LOCATION=true
+      - TZ=Asia/Jakarta
+
+    volumes:
+      - ./data:/app/data
+
+    # Hard resource guardrails so this bot can NEVER lag or crash other apps on the VPS
+    mem_limit: 768m
+    memswap_limit: 1g
+    cpus: 1.0
+    pids_limit: 128
+    shm_size: 256m
+
+    # Security hardening
+    security_opt:
+      - no-new-privileges:true
+
+    # Cap log disk usage so logs never fill up the VPS
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -60,6 +60,8 @@ const envSchema = z.object({
   DRY_RUN: booleanFromEnv.default(true),
   BROWSER_CHANNEL: z.enum(['msedge', 'chrome', 'chromium']).default('msedge'),
   HEADLESS: booleanFromEnv.default(true),
+  /** On Linux/cloud VPS without Windows Location Services, ask user for live Telegram GPS before auto-submit */
+  REQUIRE_TELEGRAM_LOCATION: booleanFromEnv.default(false),
 
   // Default schedule settings (WIB / Asia/Jakarta)
   TIMEZONE: z.string().min(1).default('Asia/Jakarta'),
