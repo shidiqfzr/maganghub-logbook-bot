@@ -142,8 +142,7 @@ export class MagangHubTelegramBot {
     return new InlineKeyboard()
       .text('✍️ Isi Logbook Sekarang', 'cb:start_fill')
       .row()
-      .text('🔍 Cek Ulang Monev', 'cb:recheck')
-      .text('⏭️ Skip Hari Ini', 'cb:skip_today');
+      .text('🔍 Cek Ulang Monev', 'cb:recheck');
   }
 
   private buildSettingsKeyboard(user: UserProfile): InlineKeyboard {
