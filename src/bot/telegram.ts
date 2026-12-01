@@ -850,6 +850,19 @@ export class MagangHubTelegramBot {
     );
   }
 
+  private async sendAndCleanupScreenshot(
+    chatId: number,
+    filePath: string | undefined,
+    caption: string,
+  ): Promise<void> {
+    if (!filePath || !fs.existsSync(filePath)) return;
+    try {
+      await this.bot.api.sendPhoto(chatId, new InputFile(filePath), { caption });
+    } finally {
+      fs.rmSync(filePath, { force: true });
+    }
+  }
+
   private async handleManualStatusCheck(ctx: Context, chatId: number): Promise<void> {
     const target = this.buildTarget(chatId);
     if (!target) {
@@ -876,11 +889,11 @@ export class MagangHubTelegramBot {
           `${headline}\n${escapeHtml(result.reason)}`,
           { parse_mode: 'HTML' },
         );
-        if (result.screenshotPath && fs.existsSync(result.screenshotPath)) {
-          await ctx.replyWithPhoto(new InputFile(result.screenshotPath), {
-            caption: 'Screenshot halaman Monev MagangHub saat ini.',
-          });
-        }
+        await this.sendAndCleanupScreenshot(
+          chatId,
+          result.screenshotPath,
+          'Screenshot halaman Monev MagangHub saat ini.',
+        );
         return;
       }
 
@@ -891,11 +904,11 @@ export class MagangHubTelegramBot {
         { parse_mode: 'HTML', reply_markup: this.buildReminderKeyboard() },
       );
 
-      if (result.screenshotPath && fs.existsSync(result.screenshotPath)) {
-        await ctx.replyWithPhoto(new InputFile(result.screenshotPath), {
-          caption: 'Screenshot kondisi halaman Monev saat dicek.',
-        });
-      }
+      await this.sendAndCleanupScreenshot(
+        chatId,
+        result.screenshotPath,
+        'Screenshot kondisi halaman Monev saat dicek.',
+      );
     } catch (error) {
       const err = error as Error & { screenshotPath?: string };
       await ctx.api.editMessageText(
@@ -904,11 +917,11 @@ export class MagangHubTelegramBot {
         `⚠️ Gagal mengecek Monev MagangHub:\n<code>${escapeHtml(err.message)}</code>`,
         { parse_mode: 'HTML' },
       );
-      if (err.screenshotPath && fs.existsSync(err.screenshotPath)) {
-        await ctx.replyWithPhoto(new InputFile(err.screenshotPath), {
-          caption: 'Screenshot saat terjadi error.',
-        });
-      }
+      await this.sendAndCleanupScreenshot(
+        chatId,
+        err.screenshotPath,
+        'Screenshot saat terjadi error.',
+      );
     }
   }
 
@@ -1057,13 +1070,13 @@ export class MagangHubTelegramBot {
         { parse_mode: 'HTML' },
       );
 
-      if (result.screenshotPath && fs.existsSync(result.screenshotPath)) {
-        await ctx.replyWithPhoto(new InputFile(result.screenshotPath), {
-          caption: result.dryRun
-            ? 'Bukti DRY_RUN (belum klik Submit).'
-            : `Bukti submit logbook (${formatTimeWib(now, this.deps.config.TIMEZONE)} WIB).`,
-        });
-      }
+      await this.sendAndCleanupScreenshot(
+        chatId,
+        result.screenshotPath,
+        result.dryRun
+          ? 'Bukti DRY_RUN (belum klik Submit).'
+          : `Bukti submit logbook (${formatTimeWib(now, this.deps.config.TIMEZONE)} WIB).`,
+      );
     } catch (error) {
       const err = error as Error & { screenshotPath?: string };
       await ctx.api.editMessageText(
@@ -1072,11 +1085,11 @@ export class MagangHubTelegramBot {
         `❌ Gagal mengisi/submit ke Monev MagangHub:\n<code>${escapeHtml(err.message)}</code>`,
         { parse_mode: 'HTML' },
       );
-      if (err.screenshotPath && fs.existsSync(err.screenshotPath)) {
-        await ctx.replyWithPhoto(new InputFile(err.screenshotPath), {
-          caption: 'Screenshot error saat proses submit.',
-        });
-      }
+      await this.sendAndCleanupScreenshot(
+        chatId,
+        err.screenshotPath,
+        'Screenshot error saat proses submit.',
+      );
     } finally {
       this.submittingChats.delete(chatId);
     }
@@ -1109,13 +1122,11 @@ export class MagangHubTelegramBot {
       { parse_mode: 'HTML', reply_markup: this.buildReminderKeyboard() },
     );
 
-    if (params.checkResult.screenshotPath && fs.existsSync(params.checkResult.screenshotPath)) {
-      await this.bot.api.sendPhoto(
-        params.chatId,
-        new InputFile(params.checkResult.screenshotPath),
-        { caption: 'Screenshot halaman Monev saat pengecekan otomatis.' },
-      );
-    }
+    await this.sendAndCleanupScreenshot(
+      params.chatId,
+      params.checkResult.screenshotPath,
+      'Screenshot halaman Monev saat pengecekan otomatis.',
+    );
   }
 
   async sendErrorAlert(chatId: number, error: Error & { screenshotPath?: string }): Promise<void> {
@@ -1125,11 +1136,11 @@ export class MagangHubTelegramBot {
       { parse_mode: 'HTML' },
     );
 
-    if (error.screenshotPath && fs.existsSync(error.screenshotPath)) {
-      await this.bot.api.sendPhoto(chatId, new InputFile(error.screenshotPath), {
-        caption: 'Screenshot error pengecekan otomatis.',
-      });
-    }
+    await this.sendAndCleanupScreenshot(
+      chatId,
+      error.screenshotPath,
+      'Screenshot error pengecekan otomatis.',
+    );
   }
 
   async start(): Promise<void> {
