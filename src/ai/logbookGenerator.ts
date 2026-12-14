@@ -35,6 +35,8 @@ Aturan wajib:
 const DEFAULT_FALLBACK_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-flash-lite-latest',
+  'gemini-3.1-flash-lite',
+  'gemini-2.5-flash-lite',
   'gemini-3.8-flash',
   'gemini-3.7-flash',
   'gemini-3.6-flash',
@@ -131,7 +133,7 @@ export class GeminiStructuredGenerator implements StructuredGenerator {
     primaryModel = 'gemini-3.5-flash-lite',
     fallbackModels: string[] = DEFAULT_FALLBACK_MODELS,
   ) {
-    this.ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 15_000 } });
+    this.ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 20_000 } });
     this.modelChain = Array.from(new Set([primaryModel, ...fallbackModels]));
   }
 
