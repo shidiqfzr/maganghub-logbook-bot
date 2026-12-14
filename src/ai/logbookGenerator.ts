@@ -27,9 +27,9 @@ Tugasmu mengubah poin-poin singkat dari peserta magang menjadi 3 kolom logbook d
 
 Aturan wajib:
 1. Semua 3 kolom (uraianAktivitas, pembelajaran, kendala) HARUS ditulis dalam Bahasa Indonesia yang jelas, mengalir, dan berbentuk paragraf naratif singkat (tanpa bullet markdown, tanpa emoji).
-2. SETIAP kolom WAJIB memiliki panjang minimal 100 karakter (idealnya 140 hingga 240 karakter agar aman melewati batas minimum).
+2. SETIAP kolom WAJIB memiliki panjang minimal 200 karakter (idealnya 240 hingga 340 karakter agar aman melewati batas minimum).
 3. Jangan mengarang pekerjaan teknis besar yang tidak disebut pengguna. Kembangkan poin pengguna secara realistis dan profesional (misalnya menjelaskan alur kerja, kolaborasi, pengecekan hasil, atau evaluasi).
-4. Jika pengguna tidak menyebutkan kendala secara eksplisit, tulis refleksi kendala/tantangan kecil yang wajar secara profesional (misalnya penyesuaian alur kerja, ketelitian verifikasi data/hasil, atau manajemen waktu antar tugas, serta bagaimana hal tersebut dapat diatasi dengan baik) agar tetap jujur dan memenuhi syarat minimal 100 karakter.
+4. Jika pengguna tidak menyebutkan kendala secara eksplisit, tulis refleksi kendala/tantangan kecil yang wajar secara profesional (misalnya penyesuaian alur kerja, ketelitian verifikasi data/hasil, atau manajemen waktu antar tugas, serta bagaimana hal tersebut dapat diatasi dengan baik) agar tetap jujur dan memenuhi syarat minimal 200 karakter.
 5. Gunakan sudut pandang orang pertama yang sopan ("Hari ini saya...", "Melalui kegiatan ini saya mempelajari...", "Kendala yang dihadapi...").`;
 
 const DEFAULT_FALLBACK_MODELS = [
@@ -80,17 +80,17 @@ export class OpenAiStructuredGenerator implements StructuredGenerator {
                 uraianAktivitas: {
                   type: 'string',
                   description:
-                    'Uraian aktivitas magang hari ini dalam Bahasa Indonesia semi-formal, minimal 140 karakter.',
+                    'Uraian aktivitas magang hari ini dalam Bahasa Indonesia semi-formal, minimal 240 karakter.',
                 },
                 pembelajaran: {
                   type: 'string',
                   description:
-                    'Pembelajaran yang diperoleh dari aktivitas hari ini dalam Bahasa Indonesia semi-formal, minimal 140 karakter.',
+                    'Pembelajaran yang diperoleh dari aktivitas hari ini dalam Bahasa Indonesia semi-formal, minimal 240 karakter.',
                 },
                 kendala: {
                   type: 'string',
                   description:
-                    'Kendala atau tantangan yang dialami beserta cara mengatasinya dalam Bahasa Indonesia semi-formal, minimal 140 karakter.',
+                    'Kendala atau tantangan yang dialami beserta cara mengatasinya dalam Bahasa Indonesia semi-formal, minimal 240 karakter.',
                 },
               },
               required: ['uraianAktivitas', 'pembelajaran', 'kendala'],
@@ -153,17 +153,17 @@ export class GeminiStructuredGenerator implements StructuredGenerator {
                 uraianAktivitas: {
                   type: Type.STRING,
                   description:
-                    'Uraian aktivitas magang hari ini dalam Bahasa Indonesia semi-formal, minimal 140 karakter.',
+                    'Uraian aktivitas magang hari ini dalam Bahasa Indonesia semi-formal, minimal 240 karakter.',
                 },
                 pembelajaran: {
                   type: Type.STRING,
                   description:
-                    'Pembelajaran yang diperoleh dari aktivitas hari ini dalam Bahasa Indonesia semi-formal, minimal 140 karakter.',
+                    'Pembelajaran yang diperoleh dari aktivitas hari ini dalam Bahasa Indonesia semi-formal, minimal 240 karakter.',
                 },
                 kendala: {
                   type: Type.STRING,
                   description:
-                    'Kendala atau tantangan yang dialami beserta cara mengatasinya dalam Bahasa Indonesia semi-formal, minimal 140 karakter.',
+                    'Kendala atau tantangan yang dialami beserta cara mengatasinya dalam Bahasa Indonesia semi-formal, minimal 240 karakter.',
                 },
               },
               required: ['uraianAktivitas', 'pembelajaran', 'kendala'],
@@ -236,7 +236,7 @@ export class LogbookGenerator {
   constructor(private readonly client: StructuredGenerator) {}
 
   async generate(rawNotes: string, options: GenerateOptions = {}): Promise<LogbookEntry> {
-    const minChars = options.minChars ?? 100;
+    const minChars = options.minChars ?? 200;
     const maxAttempts = options.maxAttempts ?? 3;
     const cleanedNotes = rawNotes.trim();
 
@@ -247,7 +247,7 @@ export class LogbookGenerator {
     const basePrompt = [
       options.dateLabel ? `Tanggal logbook: ${options.dateLabel}` : null,
       `Poin-poin singkat dari peserta magang:\n${cleanedNotes}`,
-      `Pastikan SETIAP dari 3 kolom (uraianAktivitas, pembelajaran, kendala) minimal ${minChars} karakter (targetkan 145–230 karakter per kolom).`,
+      `Pastikan SETIAP dari 3 kolom (uraianAktivitas, pembelajaran, kendala) minimal ${minChars} karakter (targetkan ${minChars + 45}–${minChars + 130} karakter per kolom).`,
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -261,7 +261,7 @@ export class LogbookGenerator {
     originalNotes: string,
     options: GenerateOptions = {},
   ): Promise<LogbookEntry> {
-    const minChars = options.minChars ?? 100;
+    const minChars = options.minChars ?? 200;
     const maxAttempts = options.maxAttempts ?? 3;
 
     const basePrompt = [
@@ -269,7 +269,7 @@ export class LogbookGenerator {
       `Poin awal peserta magang:\n${originalNotes.trim()}`,
       `Draf sebelumnya:\n- Uraian Aktivitas: ${previousDraft.uraianAktivitas}\n- Pembelajaran: ${previousDraft.pembelajaran}\n- Kendala: ${previousDraft.kendala}`,
       `Permintaan revisi dari peserta magang:\n${editInstructions.trim()}`,
-      `Perbarui draf sesuai revisi di atas. Pastikan SETIAP dari 3 kolom tetap minimal ${minChars} karakter (targetkan 145–230 karakter per kolom).`,
+      `Perbarui draf sesuai revisi di atas. Pastikan SETIAP dari 3 kolom tetap minimal ${minChars} karakter (targetkan ${minChars + 45}–${minChars + 130} karakter per kolom).`,
     ]
       .filter(Boolean)
       .join('\n\n');

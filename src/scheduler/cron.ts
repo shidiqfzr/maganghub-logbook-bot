@@ -17,6 +17,8 @@ export interface ScheduleConfig {
   TIMEZONE: string;
   REMINDER_HOUR: number;
   REMINDER_MINUTE: number;
+  FRIDAY_REMINDER_HOUR?: number;
+  FRIDAY_REMINDER_MINUTE?: number;
   NUDGE_INTERVAL_MINUTES: number;
   NUDGE_STOP_HOUR: number;
 }
@@ -36,8 +38,18 @@ export function evaluateScheduleAction(
     return 'ALREADY_HANDLED';
   }
 
+  const isFriday = parts.weekday === 5;
+  const startHour =
+    isFriday && config.FRIDAY_REMINDER_HOUR !== undefined
+      ? config.FRIDAY_REMINDER_HOUR
+      : config.REMINDER_HOUR;
+  const startMinute =
+    isFriday && config.FRIDAY_REMINDER_HOUR !== undefined
+      ? (config.FRIDAY_REMINDER_MINUTE ?? 0)
+      : config.REMINDER_MINUTE;
+
   const currentTotalMinutes = parts.hour * 60 + parts.minute;
-  const startTotalMinutes = config.REMINDER_HOUR * 60 + config.REMINDER_MINUTE;
+  const startTotalMinutes = startHour * 60 + startMinute;
   const stopTotalMinutes = config.NUDGE_STOP_HOUR * 60;
 
   if (currentTotalMinutes < startTotalMinutes || currentTotalMinutes >= stopTotalMinutes) {
@@ -117,6 +129,8 @@ export class ReminderScheduler {
           TIMEZONE: config.TIMEZONE,
           REMINDER_HOUR: user.reminderHour,
           REMINDER_MINUTE: user.reminderMinute,
+          FRIDAY_REMINDER_HOUR: config.FRIDAY_REMINDER_HOUR,
+          FRIDAY_REMINDER_MINUTE: config.FRIDAY_REMINDER_MINUTE,
           NUDGE_INTERVAL_MINUTES: config.NUDGE_INTERVAL_MINUTES,
           NUDGE_STOP_HOUR: config.NUDGE_STOP_HOUR,
         };

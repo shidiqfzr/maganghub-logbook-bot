@@ -242,9 +242,9 @@ export class MagangHubTelegramBot {
             '👋 <b>Selamat datang di Monev MagangHub Assistant!</b>',
             '',
             'Bot ini membantu kamu:',
-            '• Mengecek akun Monev otomatis setiap Senin–Jumat sore',
+            '• Mengecek akun Monev otomatis (Senin–Kamis 17:00 WIB, Jumat 12:00 WIB)',
             '• Mengingatkan jika logbook belum diisi (tiap 30 menit hingga 23:59 WIB)',
-            '• Mengubah poin singkat jadi 3 kolom logbook lengkap (≥ 100 karakter) dengan AI',
+            `• Mengubah poin singkat jadi 3 kolom logbook lengkap (≥ ${this.deps.config.MIN_FIELD_CHARS} karakter) dengan AI`,
             '',
             'Yuk mulai dengan menghubungkan akun Monev kamu dulu:',
           ].join('\n'),
@@ -262,10 +262,10 @@ export class MagangHubTelegramBot {
           '🤖 <b>Monev MagangHub Logbook Assistant</b>',
           '',
           `• Mode: <b>${escapeHtml(formatModeLabel(user.mode))}</b>`,
-          `• Pengingat: <b>${user.notificationsEnabled ? `Aktif (${reminderStr} WIB, Senin–Jumat)` : 'Nonaktif'}</b>`,
+          `• Pengingat: <b>${user.notificationsEnabled ? `Aktif (Senin–Kamis ${reminderStr} WIB, Jumat ${formatTimeHHMM(this.deps.config.FRIDAY_REMINDER_HOUR, this.deps.config.FRIDAY_REMINDER_MINUTE)} WIB)` : 'Nonaktif'}</b>`,
           '',
           '<b>Cara pakai cepat:</b>',
-          'Cukup kirim poin-poin singkat kegiatanmu hari ini, lalu AI akan menyusun 3 kolom logbook (masing-masing ≥ 100 karakter)!',
+          `Cukup kirim poin-poin singkat kegiatanmu hari ini, lalu AI akan menyusun 3 kolom logbook (masing-masing ≥ ${this.deps.config.MIN_FIELD_CHARS} karakter)!`,
           '',
           '<b>Perintah:</b>',
           '/status — Cek status logbook hari ini di Monev',
@@ -434,7 +434,7 @@ export class MagangHubTelegramBot {
             '✅ <b>Setup selesai!</b>',
             '',
             `• Mode: <b>${escapeHtml(formatModeLabel(selectedMode))}</b>`,
-            `• Pengingat: <b>Senin–Jumat, ${formatTimeHHMM(user.reminderHour, user.reminderMinute)} WIB</b>`,
+            `• Pengingat: <b>Senin–Kamis ${formatTimeHHMM(user.reminderHour, user.reminderMinute)} WIB, Jumat ${formatTimeHHMM(this.deps.config.FRIDAY_REMINDER_HOUR, this.deps.config.FRIDAY_REMINDER_MINUTE)} WIB</b>`,
             '',
             'Klik <b>Test Login Sekarang</b> untuk memastikan email & password Monev kamu valid, atau langsung kirim poin aktivitasmu untuk mencoba AI!',
           ].join('\n'),
@@ -486,7 +486,9 @@ export class MagangHubTelegramBot {
       const hour = Number(ctx.match[1]);
       const minute = Number(ctx.match[2]);
       const updated = this.deps.store.setReminderTime(user.chatId, hour, minute);
-      await ctx.reply(`⏰ Jam pengingat diubah menjadi <b>${formatTimeHHMM(hour, minute)} WIB</b> (Senin–Jumat).`, {
+      await ctx.reply(
+        `⏰ Jam pengingat Senin–Kamis diubah menjadi <b>${formatTimeHHMM(hour, minute)} WIB</b> (Jumat tetap ${formatTimeHHMM(this.deps.config.FRIDAY_REMINDER_HOUR, this.deps.config.FRIDAY_REMINDER_MINUTE)} WIB).`,
+        {
         parse_mode: 'HTML',
       });
       await this.sendSettingsPanel(ctx, updated);
@@ -537,7 +539,7 @@ export class MagangHubTelegramBot {
         rawNotes: '',
       });
       await ctx.reply(
-        '✍️ Silakan ketik poin-poin singkat aktivitasmu hari ini. Saya akan ubah menjadi 3 kolom logbook lengkap (≥ 100 karakter).',
+        `✍️ Silakan ketik poin-poin singkat aktivitasmu hari ini. Saya akan ubah menjadi 3 kolom logbook lengkap (≥ ${this.deps.config.MIN_FIELD_CHARS} karakter).`,
       );
     });
 
@@ -843,7 +845,7 @@ export class MagangHubTelegramBot {
         '',
         `• Akun Monev: <code>${escapeHtml(maskedEmail)}</code>`,
         `• Mode: <b>${escapeHtml(formatModeLabel(user.mode))}</b>`,
-        `• Jam Pengingat: <b>${timeStr} WIB</b> (Senin–Jumat, nudge tiap ${this.deps.config.NUDGE_INTERVAL_MINUTES}m s/d ${formatStopTime(this.deps.config.NUDGE_STOP_HOUR)})`,
+        `• Jam Pengingat: <b>Senin–Kamis ${timeStr} WIB, Jumat ${formatTimeHHMM(this.deps.config.FRIDAY_REMINDER_HOUR, this.deps.config.FRIDAY_REMINDER_MINUTE)} WIB</b> (nudge tiap ${this.deps.config.NUDGE_INTERVAL_MINUTES}m s/d ${formatStopTime(this.deps.config.NUDGE_STOP_HOUR)})`,
         `• Notifikasi: <b>${user.notificationsEnabled ? 'Aktif' : 'Nonaktif'}</b>`,
       ].join('\n'),
       { parse_mode: 'HTML', reply_markup: this.buildSettingsKeyboard(user) },
@@ -933,7 +935,9 @@ export class MagangHubTelegramBot {
     const now = new Date();
     const parts = getZonedParts(now, this.deps.config.TIMEZONE);
     const dateLabel = formatIndonesianDate(now, this.deps.config.TIMEZONE);
-    const loadingMsg = await ctx.reply('✨ Menyusun draf logbook (minimal 100 karakter per kolom)...');
+    const loadingMsg = await ctx.reply(
+      `✨ Menyusun draf logbook (minimal ${this.deps.config.MIN_FIELD_CHARS} karakter per kolom)...`,
+    );
 
     try {
       const draft = await this.deps.generator.generate(rawNotes, {
@@ -1117,7 +1121,7 @@ export class MagangHubTelegramBot {
         '',
         `Status Monev: <i>${escapeHtml(params.checkResult.reason)}</i>`,
         '',
-        'Balas chat ini langsung dengan <b>poin-poin singkat aktivitasmu hari ini</b>, nanti AI akan susun 3 kolom logbook (≥ 100 karakter)!',
+        `Balas chat ini langsung dengan <b>poin-poin singkat aktivitasmu hari ini</b>, nanti AI akan susun 3 kolom logbook (≥ ${this.deps.config.MIN_FIELD_CHARS} karakter)!`,
       ].join('\n'),
       { parse_mode: 'HTML', reply_markup: this.buildReminderKeyboard() },
     );

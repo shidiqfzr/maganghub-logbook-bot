@@ -69,7 +69,7 @@ async function main(): Promise<void> {
 
   const activeUsers = store.listActiveScheduledUsers().length;
   console.log(
-    `[App] MagangHub Multi-User Bot running (AI=${aiLabel}, DRY_RUN=${config.DRY_RUN}, ActiveUsers=${activeUsers}, TZ=${config.TIMEZONE}, DefaultReminder=${String(config.REMINDER_HOUR).padStart(2, '0')}:${String(config.REMINDER_MINUTE).padStart(2, '0')}, Nudge=${config.NUDGE_INTERVAL_MINUTES}m until ${config.NUDGE_STOP_HOUR}:00).`,
+    `[App] MagangHub Multi-User Bot running (AI=${aiLabel}, DRY_RUN=${config.DRY_RUN}, MinChars=${config.MIN_FIELD_CHARS}, ActiveUsers=${activeUsers}, TZ=${config.TIMEZONE}, MonThu=${String(config.REMINDER_HOUR).padStart(2, '0')}:${String(config.REMINDER_MINUTE).padStart(2, '0')}, Fri=${String(config.FRIDAY_REMINDER_HOUR).padStart(2, '0')}:${String(config.FRIDAY_REMINDER_MINUTE).padStart(2, '0')}, Nudge=${config.NUDGE_INTERVAL_MINUTES}m until ${config.NUDGE_STOP_HOUR >= 24 ? '23:59' : `${config.NUDGE_STOP_HOUR}:00`}).`,
   );
 
   const shutdown = async (signal: string) => {

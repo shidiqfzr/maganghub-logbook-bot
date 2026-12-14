@@ -67,10 +67,12 @@ const envSchema = z.object({
   TIMEZONE: z.string().min(1).default('Asia/Jakarta'),
   REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(17),
   REMINDER_MINUTE: z.coerce.number().int().min(0).max(59).default(0),
+  FRIDAY_REMINDER_HOUR: z.coerce.number().int().min(0).max(23).default(12),
+  FRIDAY_REMINDER_MINUTE: z.coerce.number().int().min(0).max(59).default(0),
   NUDGE_INTERVAL_MINUTES: z.coerce.number().int().min(5).max(180).default(30),
   /** Stop hour in 24h time (24 = nudge all the way until 23:59 WIB) */
   NUDGE_STOP_HOUR: z.coerce.number().int().min(1).max(24).default(24),
-  MIN_FIELD_CHARS: z.coerce.number().int().min(10).max(1000).default(100),
+  MIN_FIELD_CHARS: z.coerce.number().int().min(10).max(1000).default(200),
 }).superRefine((val, ctx) => {
   if (val.AI_PROVIDER === 'openai' && !val.OPENAI_API_KEY) {
     ctx.addIssue({

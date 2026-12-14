@@ -39,6 +39,30 @@ describe('evaluateScheduleAction', () => {
     );
   });
 
+  it('starts reminders at 12:00 WIB on Fridays while keeping Mon-Thu at 17:00 WIB', () => {
+    const fridayEarlyConfig: ScheduleConfig = {
+      ...baseConfig,
+      FRIDAY_REMINDER_HOUR: 12,
+      FRIDAY_REMINDER_MINUTE: 0,
+      NUDGE_STOP_HOUR: 24,
+    };
+
+    // 2026-11-27 is Friday; 2026-11-26 is Thursday
+    const friday1159 = new Date('2026-11-27T11:59:00+07:00');
+    const friday1200 = new Date('2026-11-27T12:00:00+07:00');
+    const thursday1200 = new Date('2026-11-26T12:00:00+07:00');
+
+    expect(evaluateScheduleAction(friday1159, fridayEarlyConfig, { status: 'PENDING' })).toBe(
+      'OUTSIDE_WINDOW',
+    );
+    expect(evaluateScheduleAction(friday1200, fridayEarlyConfig, { status: 'PENDING' })).toBe(
+      'CHECK_AND_REMIND',
+    );
+    expect(evaluateScheduleAction(thursday1200, fridayEarlyConfig, { status: 'PENDING' })).toBe(
+      'OUTSIDE_WINDOW',
+    );
+  });
+
   it('triggers initial reminder at 17:00 WIB and supports catch-up if PC turned on at 18:15 WIB', () => {
     const fivePm = new Date('2026-11-27T17:00:00+07:00');
     const sixFifteenPm = new Date('2026-11-27T18:15:00+07:00');
